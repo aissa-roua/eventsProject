@@ -1,8 +1,12 @@
 pipeline {
     agent any
+    parameters {
+        booleanParam(name: 'DEPLOY_AWS', defaultValue: false, description: 'Cocher pour creer le cluster EKS avec Terraform et deployer sur AWS')
+    }
     environment {
         IMAGE = 'rouaaissa26/events-project'
         AWS_DEFAULT_REGION = 'us-east-1'
+        NOTIF_EMAIL = 'votre.adresse@gmail.com'
     }
     stages {
         stage('Checkout') {
@@ -40,6 +44,7 @@ pipeline {
             }
         }
         stage('Terraform EKS') {
+            when { expression { params.DEPLOY_AWS } }
             steps {
                 withCredentials([file(credentialsId: 'aws-credentials', variable: 'AWS_SHARED_CREDENTIALS_FILE')]) {
                     dir('terraform') {
@@ -51,6 +56,7 @@ pipeline {
             }
         }
         stage('Update kubeconfig') {
+            when { expression { params.DEPLOY_AWS } }
             steps {
                 withCredentials([file(credentialsId: 'aws-credentials', variable: 'AWS_SHARED_CREDENTIALS_FILE')]) {
                     sh 'aws eks update-kubeconfig --name events-cluster --region $AWS_DEFAULT_REGION --kubeconfig $WORKSPACE/kubeconfig'
@@ -58,6 +64,7 @@ pipeline {
             }
         }
         stage('Deploy to AWS Kubernetes') {
+            when { expression { params.DEPLOY_AWS } }
             steps {
                 withCredentials([
                     file(credentialsId: 'aws-credentials', variable: 'AWS_SHARED_CREDENTIALS_FILE'),
@@ -74,6 +81,18 @@ pipeline {
                     '''
                 }
             }
+        }
+    }
+    post {
+        success {
+            mail to: "${env.NOTIF_EMAIL}",
+                 subject: "SUCCES : ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                 body: "Le pipeline ${env.JOB_NAME} (build #${env.BUILD_NUMBER}) a reussi.\nDetails : ${env.BUILD_URL}"
+        }
+        failure {
+            mail to: "${env.NOTIF_EMAIL}",
+                 subject: "ECHEC : ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                 body: "Le pipeline ${env.JOB_NAME} (build #${env.BUILD_NUMBER}) a echoue.\nConsulter les logs : ${env.BUILD_URL}console"
         }
     }
 }
