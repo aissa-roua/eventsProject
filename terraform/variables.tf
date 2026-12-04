@@ -1,3 +1,4 @@
+
 variable "aws_region" {
   description = "Région AWS"
   type        = string
@@ -17,19 +18,22 @@ variable "kubernetes_version" {
 }
 
 variable "role_arn" {
-  description = "Rôle IAM du lab, utilisé par le cluster et les nœuds"
+  description = "Rôle IAM fourni par AWS Learner Lab"
   type        = string
   default     = "arn:aws:iam::415142512757:role/LabRole"
 }
 
 variable "subnet_ids" {
-  description = "Sous-réseaux publics, dans deux zones différentes"
+  description = "Sous-réseaux AWS du cluster"
   type        = list(string)
-  default     = ["subnet-0780e871365e1df7a", "subnet-0a3c37f021b53d5c2"]
+  default     = [
+    "subnet-0780e871365e1df7a",
+    "subnet-0a3c37f021b53d5c2"
+  ]
 }
 
 variable "node_instance_type" {
-  description = "Type des machines EC2 des nœuds"
+  description = "Type des machines EC2"
   type        = string
   default     = "t3.medium"
 }
@@ -41,7 +45,7 @@ variable "node_desired_size" {
 }
 
 variable "node_port" {
-  description = "Port NodePort du service events-service"
+  description = "Port NodePort de l'application"
   type        = number
   default     = 30089
 }

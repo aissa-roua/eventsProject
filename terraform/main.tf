@@ -1,5 +1,7 @@
+
 terraform {
   required_version = ">= 1.5.0"
+
   required_providers {
     aws = {
       source  = "hashicorp/aws"
@@ -12,7 +14,6 @@ provider "aws" {
   region = var.aws_region
 }
 
-# 1. Le cluster EKS : le "cerveau" Kubernetes géré par AWS
 resource "aws_eks_cluster" "this" {
   name     = var.cluster_name
   role_arn = var.role_arn
@@ -28,7 +29,6 @@ resource "aws_eks_cluster" "this" {
   }
 }
 
-# 2. Le groupe de nœuds : les machines EC2 qui font tourner les pods
 resource "aws_eks_node_group" "this" {
   cluster_name    = aws_eks_cluster.this.name
   node_group_name = "events-nodes"
@@ -43,14 +43,3 @@ resource "aws_eks_node_group" "this" {
     min_size     = 1
   }
 }
-
-# 3. Ouvre le port NodePort de l'application sur le groupe de sécurité des nœuds
-resource "aws_security_group_rule" "nodeport" {
-  type              = "ingress"
-  from_port         = var.node_port
-  to_port           = var.node_port
-  protocol          = "tcp"
-  cidr_blocks       = ["0.0.0.0/0"]
-  security_group_id = aws_eks_cluster.this.vpc_config[0].cluster_security_group_id
-  description       = "Acces NodePort application events"
-  }
